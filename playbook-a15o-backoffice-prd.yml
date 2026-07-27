@@ -1,0 +1,26 @@
+# 
+---
+- hosts: all
+  gather_facts: false
+  serial: 1
+  tasks:
+  - set_fact:
+      type:                    "zip"
+  - set_fact:
+      version:                 "{{co_version}}"
+  - set_fact:
+      produto:                 "{{co_produto}}"
+  - set_fact:
+      artefato:                "{{co_artifactId}}"
+  - set_fact:
+      artefato_version:        "{{co_artifactId}}-{{co_version}}"
+  - set_fact:
+      pasta_produto:           "/var/www/{{produto}}" #backoffice
+  - set_fact:
+      folder_product_html:     "/var/www/html/aviso-sinistro-{{produto}}" #backoffice
+  - set_fact:
+      nexus_pkg_url:           "{{co_url_nexus}}/{{artefato}}/{{version}}/{{artefato_version}}.{{type}}"
+
+  - name: deploy
+    include_role:
+      name: deploy-prd

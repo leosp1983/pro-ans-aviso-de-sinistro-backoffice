@@ -1,0 +1,60 @@
+# 
+- debug:
+    msg:
+    - "{{version}}"
+    - "{{produto}}"
+    - "{{artefato}}"
+    - "{{artefato_version}}"
+    - "{{pasta_produto}}"
+    - "{{nexus_pkg_url}}"
+    - "{{type}}"
+
+- name:                        Verifica todos os arquivos
+  find:
+    paths:                     "{{ pasta_produto }}"
+    hidden:                    True
+    recurse:                   no
+    file_type:                 file
+  register: conteudo_arquivos
+  tags: [deploy]
+
+- debug:
+    msg: "Itens {{conteudo_arquivos}}"
+
+- name:                        Verifica todas as pastas
+  find:
+    paths:                     "{{ pasta_produto }}"
+    hidden:                    True
+    recurse:                   no
+    file_type:                 directory
+  register: conteudo_pastas
+  tags: [deploy]
+
+- name:                        Remove a colecao de arquivos e pastas
+  file:
+    path:                      "{{ item.path }}"
+    state:                     absent
+  with_items:
+    - "{{ conteudo_pastas.files }}"
+    - "{{ conteudo_arquivos.files }}"
+  tags: [deploy]
+
+- name:                      "Download do Artefato do Nexus"
+  get_url:
+    url:                     "{{nexus_pkg_url}}"
+    dest:                    "{{pasta_produto}}"
+    validate_certs: no
+  tags: [deploy]
+
+- name:                       "Extrair Artefato"
+  unarchive:
+    src:                      "{{ pasta_produto }}/{{ artefato_version }}.{{type}}"
+    dest:                     "{{ pasta_produto }}"
+    remote_src:               yes
+  tags: [deploy]
+
+- name:                       Deletar Pasta .zip
+  file:
+    path:                     "{{ pasta_produto }}/{{ artefato_version }}.{{type}}"
+    state:                    absent
+  tags: [deploy]

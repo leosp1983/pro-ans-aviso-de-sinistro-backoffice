@@ -1,0 +1,110 @@
+# 
+- debug:
+    msg:
+    - "{{version}}"
+    - "{{produto}}"
+    - "{{artefato}}"
+    - "{{artefato_version}}"
+    - "{{pasta_produto}}"
+    - "{{folder_product_html}}"
+    - "{{nexus_pkg_url}}"
+    - "{{type}}"
+
+### Limpando diretorio /var/www/<produto>
+
+- name:                        "Verificar arquivos da pasta {{ pasta_produto }}"
+  find:
+    paths:                     "{{ pasta_produto }}"
+    hidden:                    True
+    recurse:                   no
+    file_type:                 file
+  register: conteudo_arquivos
+
+- debug:
+    msg: "Itens {{conteudo_arquivos}}"
+
+- name:                        "Verificar subpastas da pasta {{ pasta_produto }}"
+  find:
+    paths:                     "{{ pasta_produto }}"
+    hidden:                    True
+    recurse:                   no
+    file_type:                 directory
+  register: conteudo_pastas
+
+- name:                        "Remove a colecao de arquivos e pastas do diretorio {{ pasta_produto }}"
+  file:
+    path:                      "{{ item.path }}"
+    state:                     absent
+  with_items:
+    - "{{ conteudo_pastas.files }}"
+    - "{{ conteudo_arquivos.files }}"
+
+### Limpando diretorio /var/www/html/aviso-sinistro-<produto>
+
+- name:                        "Verificar arquivos da pasta {{ folder_product_html }}"
+  find:
+    paths:                     "{{ folder_product_html }}"
+    hidden:                    True
+    recurse:                   no
+    file_type:                 file
+  register: conteudo_arquivos
+
+- debug:
+    msg: "Itens {{conteudo_arquivos}}"
+
+- name:                        "Verificar subpastas da pasta {{ folder_product_html }}"
+  find:
+    paths:                     "{{ folder_product_html }}"
+    hidden:                    True
+    recurse:                   no
+    file_type:                 directory
+  register: conteudo_pastas
+
+- name:                        "Remove a colecao de arquivos e pastas do diretorio {{ folder_product_html }}"
+  file:
+    path:                      "{{ item.path }}"
+    state:                     absent
+  with_items:
+    - "{{ conteudo_pastas.files }}"
+    - "{{ conteudo_arquivos.files }}"
+
+
+### Deploy do novo conteudo
+
+- name:                      "Download do Artefato do Nexus"
+  get_url:
+    url:                     "{{nexus_pkg_url}}"
+    dest:                    "{{pasta_produto}}"
+    validate_certs: no
+
+- name:                       "Extrair Artefato no diretorio {{ pasta_produto }}"
+  unarchive:
+    src:                      "{{ pasta_produto }}/{{ artefato_version }}.{{type}}"
+    dest:                     "{{ pasta_produto }}"
+    remote_src:               yes
+
+- name:                       "Extrair Artefato no diretorio {{ folder_product_html }}"
+  unarchive:
+    src:                      "{{ pasta_produto }}/{{ artefato_version }}.{{type}}"
+    dest:                     "{{ folder_product_html }}"
+    remote_src:               yes
+
+- name:                       "Apagando artefato .zip"
+  file:
+    path:                     "{{ pasta_produto }}/{{ artefato_version }}.{{type}}"
+    state:                    absent
+
+### Definindo permissões recursivas de 655 para o diretório {{ pasta_produto }}
+- name:                       "Definir permissões 655 para {{ pasta_produto }}"
+  file:
+    path:                     "{{ pasta_produto }}"
+    mode:                     '0655'
+    recurse:                  yes
+
+### Definindo permissões recursivas de 655 para o diretório "{{folder_product_html}}"
+- name:                       "Definir permissões 655 para {{folder_product_html}}"
+  file:
+    path:                     "{{folder_product_html}}"
+    mode:                     '0655'
+    recurse:                  yes
+    
